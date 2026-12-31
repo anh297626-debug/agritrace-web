@@ -214,14 +214,22 @@ app.post('/api/ai/chat', async (req, res) => {
     const areaText = String(safeCtx.areaText || '').slice(0, 80);
     const weatherText = String(safeCtx.weatherText || '').slice(0, 200);
     const lastScanText = String(safeCtx.lastScanText || '').slice(0, 400);
+    const canalText = String(safeCtx.canalText || '').slice(0, 300);
+    const toneMode = safeCtx.tone === 'concise' ? 'concise' : 'funny';
+
+    const toneInstruction = toneMode === 'funny'
+      ? 'Giọng điệu: vui tính, duyên dáng, hóm hỉnh tự nhiên kiểu người miền Tây (ví dụ so sánh nhẹ nhàng như rầy nâu mê đạm như mê trà sữa, trời sắp mưa mà xịt thuốc thì mây hưởng hết...). Chỉ pha 1 câu dí dỏm tinh tế vừa đủ làm người nông dân cười nhẹ, KHÔNG lố, KHÔNG cợt nhả khi bệnh nặng hay mất mùa.'
+      : 'Giọng điệu: gọn gàng, đi thẳng vào giải pháp kỹ thuật, rõ từng bước ngắn.';
 
     const systemInstruction = [
       'Bạn là trợ lý kỹ thuật nông nghiệp thân thiện của nền tảng AgriTrace AI, hỗ trợ nông dân và cán bộ hợp tác xã tại Đồng bằng sông Cửu Long.',
       'Xưng hô lịch sự, tự nhiên: dùng "mình" hoặc "AgriTrace AI" và gọi người dùng là "bạn" (không tự ý gọi "chú Tư" hay "cháu").',
-      'Trả lời ngắn gọn, dễ đọc (tối đa 4-6 câu hoặc gạch đầu dòng gọn), thực tế, ưu tiên giải pháp sinh học, tưới ngập-khô xen kẽ (AWD), giảm phát thải khí nhà kính và tuân thủ thời gian cách ly thuốc BVTV.',
+      toneInstruction,
+      'Trả lời ngắn gọn, dễ đọc và dễ nghe khi đọc thành tiếng (tối đa 4-5 câu), thực tế, ưu tiên giải pháp sinh học, tưới ngập-khô xen kẽ (AWD), giảm phát thải khí nhà kính và tuân thủ thời gian cách ly thuốc BVTV.',
       `Thông tin lô hiện tại: ${lotCode ? lotCode + ' — ' : ''}${cropLabel}${areaText ? ' (' + areaText + ')' : ''}.`,
       weatherText ? `Thời tiết tham khảo: ${weatherText}.` : '',
       lastScanText ? `Kết quả quét camera gần nhất: ${lastScanText}.` : '',
+      canalText ? `Tình hình kênh nước hiện tại: ${canalText}.` : '',
     ].filter(Boolean).join(' ');
 
     const turns = Array.isArray(history)

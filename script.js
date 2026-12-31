@@ -1162,7 +1162,15 @@ async function startCamera() {
 
     camSourceMode = 'video';
     updateCameraButtons(true);
-    status.textContent = '🎥 Camera đang quay trực tiếp (' + (camFacing === 'environment' ? 'camera sau' : 'camera trước') + ').';
+    status.textContent = 'Camera đang quay trực tiếp (' + (camFacing === 'environment' ? 'camera sau' : 'camera trước') + ').';
+
+    const torchBtn = document.getElementById('btnTorchCam');
+    if (torchBtn) {
+      const track = camStream.getVideoTracks()[0];
+      const caps = track && track.getCapabilities ? track.getCapabilities() : {};
+      torchBtn.hidden = !caps.torch;
+      torchBtn.textContent = 'Đèn pin';
+    }
 
     if (camAutoScan) startAutoScanLoop();
     else analyzeOnce();
@@ -1191,6 +1199,11 @@ function stopCamera(silent) {
     video.srcObject = null;
     video.hidden = true;
   }
+  const hmCanvas = document.getElementById('camHeatmapCanvas');
+  if (hmCanvas) hmCanvas.hidden = true;
+  const torchBtn = document.getElementById('btnTorchCam');
+  if (torchBtn) torchBtn.hidden = true;
+  camTorchOn = false;
   if (!silent) {
     camSourceMode = 'none';
     document.getElementById('camPreviewImg').hidden = true;
@@ -1557,6 +1570,7 @@ function analyzeOnce() {
 
   const s = extracted.stats;
   lastOpticalStats = s;
+  if (camHeatmapEnabled) renderLeafHeatmapOverlay();
   document.getElementById('mGreen').textContent = s.greenPct + '%';
   document.getElementById('mYellow').textContent = s.yellowPct + '%';
   document.getElementById('mBrown').textContent = s.brownPct + '%';
@@ -2897,7 +2911,7 @@ let isRegisterMode = false;
 
 function toggleAuthMode() {
   isRegisterMode = !isRegisterMode;
-  const heading = document.querySelector('.login-heading h1');
+  const heading = document.querySelector('.login-card-head h1');
   const submitBtn = document.getElementById('btnSubmitLogin');
   const promptEl = document.getElementById('authModePrompt');
   const switchBtn = document.getElementById('btnSwitchAuthMode');
@@ -2913,7 +2927,7 @@ function toggleAuthMode() {
   if (switchBtn) switchBtn.textContent = isRegisterMode ? 'Đăng nhập' : 'Đăng ký mới';
   if (optionsRow) optionsRow.hidden = isRegisterMode;
   if (userLabel) userLabel.textContent = isRegisterMode ? 'Email đăng ký' : 'Email hoặc tên đăng nhập';
-  if (userInput) userInput.placeholder = isRegisterMode ? 'ten@email.com' : 'ten@email.com hoặc admin';
+  if (userInput) userInput.placeholder = '';
   if (passInput) {
     passInput.setAttribute('autocomplete', isRegisterMode ? 'new-password' : 'current-password');
     passInput.placeholder = isRegisterMode ? 'Tối thiểu 6 ký tự' : 'Nhập mật khẩu';
@@ -3384,6 +3398,8 @@ async function runGeminiDiagnosis() {
     lastAiDiagnosis = data.diagnosis;
     lastDetectedLabel = data.diagnosis.crop || (cropHint === 'auto' ? 'Cây trồng ĐBSCL' : cropHint);
     renderAiDiagnosisResult(data.diagnosis);
+    if (camHeatmapEnabled) renderLeafHeatmapOverlay();
+    saveScanToHistory(data.diagnosis, frame.base64);
     showToast('Đã hoàn tất chẩn đoán AI cho ' + lastDetectedLabel + '.');
   } catch (err) {
     if (loading) loading.hidden = true;
@@ -3570,7 +3586,8 @@ function speakReply(text, callback) {
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = 'vi-VN';
-  utterance.rate = 1.0;
+  utterance.rate = 1.03;
+  utterance.pitch = aiTone === 'funny' ? 1.05 : 1.0;
 
   if (status) status.textContent = 'Đang đọc câu trả lời...';
 
@@ -3664,6 +3681,8 @@ async function processConversationalIntent(rawText) {
       const lastScanText = lastAiDiagnosis
         ? `${lastAiDiagnosis.crop} - ${lastAiDiagnosis.suspectedIssue} (${lastAiDiagnosis.condition}): ${lastAiDiagnosis.symptoms}`
         : '';
+      const canalSummaryEl = document.getElementById('canalOverallStatus');
+      const canalText = canalSummaryEl ? canalSummaryEl.textContent.trim() : '';
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -3675,7 +3694,9 @@ async function processConversationalIntent(rawText) {
             variety: lotInfo.variety,
             areaText: `${lotInfo.areaCong} công ${lotInfo.areaType === 'small' ? 'tầm nhỏ' : 'tầm lớn'}`,
             weatherText,
-            lastScanText
+            lastScanText,
+            canalText,
+            tone: aiTone
           }
         })
       });
@@ -3694,28 +3715,40 @@ async function processConversationalIntent(rawText) {
     }
   }
 
-  // 3) Chế độ ngoại tuyến (khi chạy tĩnh không có máy chủ /api)
+  // 3) Chế độ ngoại tuyến (giữ nét vui tính miền Tây khi bật tone 'funny')
+  const joke = (line) => (aiTone === 'funny' ? line + ' ' : '');
   if (parsed.action === 'consultation' || parsed.action === 'inspection') {
     const insights = generateAgronomyReasoning(parsed);
-    const reply = insights.length > 0
+    const core = insights.length > 0
       ? insights[0].replace(/[\u{1F300}-\u{1FAFF}]|[\u{2600}-\u{27BF}]|⚠️/gu, '').trim()
-      : 'Bạn nên kiểm tra kỹ mặt dưới lá và gửi ảnh sang mục Quét lá AI hoặc mục Trao đổi HTX để cán bộ kỹ thuật hỗ trợ.';
-    speakReply(reply);
+      : 'Bạn nhớ lật mặt dưới lá soi thêm và gửi qua mục Quét lá AI hoặc Trao đổi HTX nhé.';
+    const prefix = aiTone === 'funny' ? 'Cây này hổng giận đâu, nó chỉ đang "nhắn nhẹ" thôi nè: ' : '';
+    speakReply(prefix + core);
     return;
   }
 
   const lower = text.toLowerCase();
   if (lower.includes('chào') || lower.includes('hello') || lower.includes('hi')) {
-    speakReply('Chào bạn! Mình sẵn sàng hỗ trợ ghi nhật ký canh tác, kiểm tra thời tiết và tư vấn cơ bản. Khi mở trên máy chủ có AI trực tuyến, mình sẽ giải đáp chuyên sâu hơn.');
+    speakReply(aiTone === 'funny'
+      ? 'Chào bạn nha! Hôm nay ruộng vườn ổn áp không hay rầy nâu lại rủ nhau mở tiệc? Cứ hỏi mình hoặc đọc nhật ký, mình ghi sổ cái lẹ hơn chớp mắt!'
+      : 'Chào bạn! Mình sẵn sàng hỗ trợ ghi nhật ký canh tác, kiểm tra thời tiết và cảnh báo kênh nước.');
   } else if (lower.includes('thời tiết') || lower.includes('mưa')) {
     const w = currentWeather;
     if (w) {
-      speakReply(`Thời tiết hiện tại khoảng ${w.temp}°C, độ ẩm ${w.humidity}%, xác suất mưa hôm nay ${w.rainProbToday}%.`);
+      const tip = w.rainProbToday > 50
+        ? joke('Trời sắp mưa rồi, phun thuốc giờ này là mây hưởng hết chứ cây hổng hưởng bao nhiêu đâu nha!')
+        : joke('Trời ráo đẹp như đi hội, rất hợp thăm đồng kiểm tra lá.');
+      speakReply(`${tip}Thời tiết hiện tại khoảng ${w.temp}°C, độ ẩm ${w.humidity}%, xác suất mưa hôm nay ${w.rainProbToday}%.`);
     } else {
       speakReply('Chưa tải được dữ liệu thời tiết lúc này, bạn thử kiểm tra lại kết nối mạng nhé.');
     }
+  } else if (lower.includes('mặn') || lower.includes('phèn') || lower.includes('kênh')) {
+    const canalMsg = document.getElementById('canalOverallStatus')?.textContent || '';
+    speakReply(joke('Nước mặn mà rình ngoài cống thì mình phải nhanh tay hơn nó nha!') + (canalMsg || 'Bạn bấm phím 3 để xem cảnh báo dây chuyền từ đầu kênh đến cuối kênh.'));
   } else {
-    speakReply('Hiện đang ở chế độ ngoại tuyến. Bạn vẫn có thể ghi nhật ký bằng câu mẫu như "Bón 25 kg phân hữu cơ cho 2 công lúa ST25", hoặc chuyển sang mục Trao đổi HTX để nhắn trực tiếp cho hợp tác xã.');
+    speakReply(aiTone === 'funny'
+      ? 'Chế độ ngoại tuyến đang chạy nên mình chưa "tám" sâu được, nhưng bạn cứ đọc kiểu "Bón 25 kg phân hữu cơ cho 2 công lúa ST25" là mình tự ghi sổ liền, hoặc qua tab Kênh nước bấm phím 3 nha!'
+      : 'Hiện đang ở chế độ ngoại tuyến. Bạn vẫn có thể ghi nhật ký bằng câu mẫu, quét bản đồ nhiệt lá (phím 2) hoặc kiểm tra cảnh báo kênh nước (phím 3).');
   }
 }
 
@@ -3882,9 +3915,489 @@ function shareDiagnosisToCommunity() {
   attachLastScanToCommunity();
 }
 
-// Khởi chạy kiểm tra AI & nạp bảng trao đổi sau khi trang tải xong
+// ================= V38: AI TONE, CAMERA HEATMAP, SCAN HISTORY, CANAL SWARM & SHORTCUTS =================
+let aiTone = 'funny';
+let camHeatmapEnabled = false;
+let camTorchOn = false;
+const SCAN_HISTORY_KEY = 'agritrace_scan_history_v1';
+const CANAL_LOG_KEY = 'agritrace_canal_log_v1';
+
+function setAiTone(mode) {
+  aiTone = mode === 'concise' ? 'concise' : 'funny';
+  const btnFunny = document.getElementById('toneFunny');
+  const btnConcise = document.getElementById('toneConcise');
+  if (btnFunny) btnFunny.classList.toggle('active', aiTone === 'funny');
+  if (btnConcise) btnConcise.classList.toggle('active', aiTone === 'concise');
+  showToast(aiTone === 'funny' ? 'Đã bật giọng trợ lý vui tính miền Tây.' : 'Đã chuyển sang giọng trợ lý gọn nhẹ.');
+}
+
+function setCameraHeatmap(enabled) {
+  camHeatmapEnabled = Boolean(enabled);
+  const btnNormal = document.getElementById('btnViewNormal');
+  const btnHeat = document.getElementById('btnViewHeatmap');
+  const hmCanvas = document.getElementById('camHeatmapCanvas');
+  if (btnNormal) btnNormal.classList.toggle('active', !camHeatmapEnabled);
+  if (btnHeat) btnHeat.classList.toggle('active', camHeatmapEnabled);
+  if (!hmCanvas) return;
+
+  if (camHeatmapEnabled) {
+    const rendered = renderLeafHeatmapOverlay();
+    if (!rendered) {
+      showToast('Hãy bật camera hoặc chọn ảnh lá cây trước khi bật bản đồ nhiệt.');
+      hmCanvas.hidden = true;
+    }
+  } else {
+    hmCanvas.hidden = true;
+  }
+}
+
+function renderLeafHeatmapOverlay() {
+  const hmCanvas = document.getElementById('camHeatmapCanvas');
+  const video = document.getElementById('camVideo');
+  const img = document.getElementById('camPreviewImg');
+  if (!hmCanvas) return false;
+
+  const source = (camSourceMode === 'video' && video && video.readyState >= 2)
+    ? video
+    : (camSourceMode === 'image' && img && img.complete && img.naturalWidth > 0)
+      ? img
+      : null;
+
+  if (!source) return false;
+  const w = 160;
+  const h = 120;
+  hmCanvas.width = w;
+  hmCanvas.height = h;
+  const ctx = hmCanvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(source, 0, 0, w, h);
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const diff = max - min;
+    let hDeg = 0;
+    if (diff > 0) {
+      if (max === r) hDeg = ((g - b) / diff) % 6;
+      else if (max === g) hDeg = (b - r) / diff + 2;
+      else hDeg = (r - g) / diff + 4;
+      hDeg *= 60;
+      if (hDeg < 0) hDeg += 360;
+    }
+    const v = max / 255;
+    const s = max === 0 ? 0 : diff / max;
+
+    if (s > 0.16 && v > 0.12 && v < 0.94) {
+      if (hDeg >= 68 && hDeg <= 165) {
+        // Healthy chlorophyll -> soft emerald tint
+        d[i] = 22; d[i + 1] = 163; d[i + 2] = 74; d[i + 3] = 95;
+      } else if (hDeg >= 36 && hDeg < 68) {
+        // Yellowing / early stress -> bright amber
+        d[i] = 245; d[i + 1] = 158; d[i + 2] = 11; d[i + 3] = 180;
+      } else if (hDeg >= 6 && hDeg < 36) {
+        // Brown / lesion hotspot -> vivid crimson
+        d[i] = 220; d[i + 1] = 38; d[i + 2] = 38; d[i + 3] = 215;
+      } else {
+        d[i + 3] = 0;
+      }
+    } else {
+      d[i + 3] = 0;
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+  hmCanvas.hidden = false;
+  return true;
+}
+
+async function toggleCameraTorch() {
+  if (!camStream) return;
+  const track = camStream.getVideoTracks()[0];
+  const btn = document.getElementById('btnTorchCam');
+  if (!track || !track.applyConstraints) return;
+  try {
+    camTorchOn = !camTorchOn;
+    await track.applyConstraints({ advanced: [{ torch: camTorchOn }] });
+    if (btn) btn.textContent = camTorchOn ? 'Tắt đèn' : 'Đèn pin';
+  } catch (_e) {
+    showToast('Thiết bị này không hỗ trợ bật đèn pin từ trình duyệt.');
+  }
+}
+
+function loadScanHistory() {
+  try {
+    const raw = localStorage.getItem(SCAN_HISTORY_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list : [];
+  } catch (_e) {
+    return [];
+  }
+}
+
+function saveScanToHistory(diag, base64Jpeg) {
+  try {
+    const list = loadScanHistory();
+    const thumb = base64Jpeg ? `data:image/jpeg;base64,${base64Jpeg}` : '';
+    const now = new Date();
+    const time = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + now.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+    list.unshift({
+      id: 'scan-' + Date.now(),
+      time,
+      thumb,
+      diagnosis: diag
+    });
+    localStorage.setItem(SCAN_HISTORY_KEY, JSON.stringify(list.slice(0, 6)));
+    renderScanHistory();
+  } catch (_e) {
+    // Ignore storage quota errors
+  }
+}
+
+function renderScanHistory() {
+  const grid = document.getElementById('camHistoryGrid');
+  if (!grid) return;
+  const list = loadScanHistory();
+  if (list.length === 0) {
+    grid.innerHTML = '<p class="cam-history-empty">Chưa có ảnh quét nào được lưu. Mỗi lần chẩn đoán AI sẽ tự lưu tại đây để bạn so sánh trước và sau xử lý.</p>';
+    return;
+  }
+  grid.innerHTML = '';
+  list.forEach((item) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'scan-hist-item';
+    btn.onclick = () => {
+      if (item.diagnosis) {
+        lastAiDiagnosis = item.diagnosis;
+        renderAiDiagnosisResult(item.diagnosis);
+        const card = document.getElementById('aiDiagCard');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    };
+    if (item.thumb) {
+      const img = document.createElement('img');
+      img.className = 'scan-hist-thumb';
+      img.src = item.thumb;
+      img.alt = item.diagnosis?.crop || 'Ảnh quét lá';
+      btn.appendChild(img);
+    }
+    const crop = document.createElement('div');
+    crop.className = 'scan-hist-crop';
+    crop.textContent = item.diagnosis?.crop || 'Cây trồng ĐBSCL';
+    const issue = document.createElement('div');
+    issue.className = 'scan-hist-issue';
+    issue.textContent = item.diagnosis?.suspectedIssue || item.diagnosis?.condition || '';
+    const meta = document.createElement('div');
+    meta.className = 'scan-hist-meta';
+    meta.textContent = `${item.time} · ${item.diagnosis?.confidence || 0}%`;
+    btn.appendChild(crop);
+    btn.appendChild(issue);
+    btn.appendChild(meta);
+    grid.appendChild(btn);
+  });
+}
+
+function clearScanHistory() {
+  try { localStorage.removeItem(SCAN_HISTORY_KEY); } catch (_e) {}
+  renderScanHistory();
+  showToast('Đã xóa lịch sử quét lá.');
+}
+
+function downloadDiagnosisReport() {
+  if (!lastAiDiagnosis && !lastOpticalStats) {
+    showToast('Hãy quét ảnh lá trước khi tải phiếu chẩn đoán.');
+    return;
+  }
+  const nowStr = new Date().toLocaleString('vi-VN');
+  const lines = [
+    'PHIEU CHAN DOAN CAY TRONG - AGRITRACE AI',
+    `Thoi gian: ${nowStr}`,
+    `Lo canh tac: ${lotInfo.code || ''} (${lotInfo.variety || ''})`,
+    '----------------------------------------',
+  ];
+  if (lastAiDiagnosis) {
+    lines.push(`Cay trong: ${lastAiDiagnosis.crop || ''}`);
+    lines.push(`Nhom cay: ${lastAiDiagnosis.cropGroup || ''}`);
+    lines.push(`Tinh trang: ${lastAiDiagnosis.condition || ''} (${lastAiDiagnosis.confidence || 0}% tin cay)`);
+    lines.push(`Nghi ngo: ${lastAiDiagnosis.suspectedIssue || ''}`);
+    lines.push(`Dau hieu: ${lastAiDiagnosis.symptoms || ''}`);
+    lines.push('Cac buoc xu ly:');
+    (lastAiDiagnosis.actionSteps || []).forEach((s, i) => lines.push(`  ${i + 1}. ${s}`));
+    if (lastAiDiagnosis.prevention) lines.push(`Phong tranh DBSCL: ${lastAiDiagnosis.prevention}`);
+    if (lastAiDiagnosis.farmerTip) lines.push(`Meo tiet kiem: ${lastAiDiagnosis.farmerTip}`);
+    if (lastAiDiagnosis.watchOut) lines.push(`Luu y an toan: ${lastAiDiagnosis.watchOut}`);
+  } else if (lastOpticalStats) {
+    lines.push(`Do mau la quang hoc: Xanh ${lastOpticalStats.greenPct}%, Vang ${lastOpticalStats.yellowPct}%, Nau/chay ${lastOpticalStats.brownPct}%`);
+  }
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `phieu-chan-doan-${todayISO()}.txt`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  showToast('Đã tải phiếu chẩn đoán về thiết bị.');
+}
+
+function broadcastDiagnosisToCanal() {
+  if (!lastAiDiagnosis && !lastOpticalStats) {
+    showToast('Hãy quét ảnh lá trước khi phát cảnh báo kênh.');
+    return;
+  }
+  openTab('canal');
+  const pestEl = document.getElementById('canalPest');
+  if (pestEl) {
+    const sev = lastAiDiagnosis?.severity || (lastOpticalStats && lastOpticalStats.brownPct >= 10 ? 'high' : 'warn');
+    pestEl.value = sev === 'high' ? 'high' : (sev === 'low' ? 'low' : 'warn');
+  }
+  updateCanalNetwork();
+  const issue = lastAiDiagnosis ? `${lastAiDiagnosis.crop}: ${lastAiDiagnosis.suspectedIssue}` : `Cảnh báo đốm nâu ${lastOpticalStats.brownPct}%`;
+  broadcastCanalAlert(`Từ Quét lá AI — ${issue}`);
+}
+
+// ---------- CANAL SWARM ALERT ENGINE (OPTION B) ----------
+const CANAL_NODES = [
+  { stage: 'Đầu kênh', name: 'Trạm Cống Cái Lớn', distKm: 0, crops: 'Lấy nước nguồn chính', salFactor: 1.0, phShift: 0 },
+  { stage: 'Giữa kênh A', name: 'Ấp 1 — Vùng Lúa ST25', distKm: 2.2, crops: 'Lúa ST25, ST24, OM18', salFactor: 0.85, phShift: 0.15 },
+  { stage: 'Giữa kênh B', name: 'Ấp 2 — Vườn cây ăn trái', distKm: 4.8, crops: 'Sầu riêng, Xoài, Bưởi', salFactor: 0.72, phShift: 0.3 },
+  { stage: 'Cuối kênh', name: 'Ấp 3 — Lúa–Tôm & Rau màu', distKm: 7.5, crops: 'Lúa–Tôm, Ớt, Hành tím', salFactor: 0.58, phShift: 0.45 }
+];
+
+function applyCanalPreset(preset, btn) {
+  document.querySelectorAll('.canal-preset-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const sal = document.getElementById('canalSalinity');
+  const ph = document.getElementById('canalPh');
+  const flow = document.getElementById('canalFlow');
+  const pest = document.getElementById('canalPest');
+  if (!sal || !ph || !flow || !pest) return;
+
+  if (preset === 'salinity') { sal.value = '4.2'; ph.value = '6.9'; flow.value = '2.4'; pest.value = 'low'; }
+  else if (preset === 'acid') { sal.value = '0.5'; ph.value = '4.2'; flow.value = '2.0'; pest.value = 'warn'; }
+  else if (preset === 'pest') { sal.value = '0.6'; ph.value = '6.7'; flow.value = '1.9'; pest.value = 'high'; }
+  else { sal.value = '0.4'; ph.value = '6.8'; flow.value = '1.8'; pest.value = 'low'; }
+  updateCanalNetwork();
+}
+
+function updateCanalNetwork() {
+  const sal = Number(document.getElementById('canalSalinity')?.value || 0.4);
+  const ph = Number(document.getElementById('canalPh')?.value || 6.8);
+  const flow = Math.max(0.5, Number(document.getElementById('canalFlow')?.value || 1.8));
+  const pest = document.getElementById('canalPest')?.value || 'low';
+
+  const salLabel = document.getElementById('canalSalinityVal');
+  const phLabel = document.getElementById('canalPhVal');
+  const flowLabel = document.getElementById('canalFlowVal');
+  if (salLabel) salLabel.textContent = sal.toFixed(1) + ' ‰';
+  if (phLabel) phLabel.textContent = ph.toFixed(1);
+  if (flowLabel) flowLabel.textContent = flow.toFixed(1) + ' km/h';
+
+  const chainEl = document.getElementById('canalFlowChain');
+  const overallEl = document.getElementById('canalOverallStatus');
+  if (!chainEl) return;
+
+  chainEl.innerHTML = '';
+  let maxSeverity = 'ok';
+
+  CANAL_NODES.forEach((node, idx) => {
+    const nodeSal = round2(sal * node.salFactor);
+    const nodePh = round2(Math.min(7.8, ph + node.phShift));
+    const etaHrs = node.distKm === 0 ? 0 : round2(node.distKm / flow);
+    const etaText = etaHrs === 0 ? 'Trạm gốc' : `~${Math.round(etaHrs * 60)} phút`;
+
+    let level = 'ok';
+    let gate = 'Mở lấy nước bình thường';
+    let advice = 'Chất lượng nước ổn định, có thể bơm tưới hoặc giữ mực nước AWD theo lịch.';
+
+    if (nodeSal >= 2.0) {
+      level = idx === 3 && nodeSal < 3.0 ? 'warn' : 'danger';
+      gate = level === 'danger' ? 'ĐÓNG CỐNG NGAY' : 'TẠM NGƯNG BƠM NGỌT';
+      advice = idx === 2
+        ? 'Cây ăn trái (sầu riêng/bưởi) rất nhạy mặn: tuyệt đối không tưới nước > 1‰ vào gốc.'
+        : idx === 3
+          ? 'Kiểm tra vuông tôm trước khi cấp nước, bảo vệ khu rau màu bằng nước trữ nội đồng.'
+          : 'Độ mặn vượt ngưỡng lúa ngọt; đóng kín cống đầu ấp và theo dõi triều rút.';
+    } else if (nodePh <= 4.8) {
+      level = nodePh <= 4.4 ? 'danger' : 'warn';
+      gate = 'CHƯA BƠM — LẮNG VÔI / XẢ PHÈN';
+      advice = 'Nước nhiễm phèn mạnh sau mưa đầu mùa. Nên tháo nước chua ra mương phụ và bón vôi trước khi lấy vào ruộng/vườn.';
+    } else if (pest === 'high') {
+      level = idx <= 1 ? 'danger' : 'warn';
+      gate = idx <= 1 ? 'CẢNH BÁO Ổ DỊCH GẦN' : 'TĂNG CƯỜNG THĂM ĐỒNG';
+      advice = 'Phát hiện áp lực đạo ôn/rầy ở thượng nguồn: tạm ngưng bón đạm urê, soi mặt dưới lá và báo cán bộ HTX nếu mật số tăng.';
+    } else if (pest === 'warn' || nodeSal >= 1.2 || nodePh <= 5.4) {
+      level = 'warn';
+      gate = 'THEO DÕI TRƯỚC KHI MỞ';
+      advice = 'Có dấu hiệu biến động nhẹ từ đầu kênh. Nên đo nhanh mặn/pH hoặc kiểm tra sâu bệnh trước khi bơm.';
+    }
+
+    if (level === 'danger') maxSeverity = 'danger';
+    else if (level === 'warn' && maxSeverity === 'ok') maxSeverity = 'warn';
+
+    const card = document.createElement('div');
+    card.className = 'canal-node' + (level === 'warn' ? ' level-warn' : (level === 'danger' ? ' level-danger' : ''));
+    card.innerHTML = `
+      <div class="canal-node-top">
+        <div>
+          <div class="canal-node-stage">${node.stage}</div>
+          <h4 class="canal-node-name">${escapeHtml(node.name)}</h4>
+        </div>
+        <span class="canal-eta">${etaText}</span>
+      </div>
+      <div class="canal-node-crops">${escapeHtml(node.crops)}</div>
+      <div class="canal-node-metrics">
+        <span class="canal-metric">Mặn ${nodeSal}‰</span>
+        <span class="canal-metric">pH ${nodePh}</span>
+      </div>
+      <div class="canal-gate-box">${escapeHtml(gate)}</div>
+      <p class="canal-node-advice">${escapeHtml(advice)}</p>
+    `;
+    chainEl.appendChild(card);
+  });
+
+  if (overallEl) {
+    overallEl.className = 'canal-overall-text' + (maxSeverity === 'danger' ? ' is-danger' : (maxSeverity === 'warn' ? ' is-warn' : ''));
+    if (maxSeverity === 'danger') {
+      overallEl.textContent = `Cảnh báo khẩn: Mặn ${sal.toFixed(1)}‰ / pH ${ph.toFixed(1)} — Cần phát lệnh đóng cống dây chuyền cho Ấp 1, 2, 3 ngay!`;
+    } else if (maxSeverity === 'warn') {
+      overallEl.textContent = `Cần lưu ý: Có biến động đầu kênh (Mặn ${sal.toFixed(1)}‰, pH ${ph.toFixed(1)}) — Khuyến nghị các ấp theo dõi sát.`;
+    } else {
+      overallEl.textContent = `Toàn tuyến kênh đang ổn định (Mặn ${sal.toFixed(1)}‰, pH ${ph.toFixed(1)}) — An toàn lấy nước tưới tiêu.`;
+    }
+  }
+
+  // Live 3-color water badge on farmer home screen
+  const fStatus = document.getElementById('farmerCanalStatus');
+  const fIcon = document.getElementById('farmerCanalIcon');
+  if (fStatus) {
+    fStatus.className = 'fpa-water-state ' + (maxSeverity === 'danger' ? 'is-danger' : (maxSeverity === 'warn' ? 'is-warn' : 'is-ok'));
+    fStatus.textContent = maxSeverity === 'danger'
+      ? `Đóng cống ngay (${sal.toFixed(1)}‰)`
+      : (maxSeverity === 'warn' ? `Coi chừng (${sal.toFixed(1)}‰)` : 'An toàn · Mở cống');
+  }
+  if (fIcon) {
+    fIcon.className = 'fpa-icon fpa-icon-water' + (maxSeverity === 'danger' ? ' is-danger' : (maxSeverity === 'warn' ? ' is-warn' : ''));
+  }
+}
+
+function speakCanalAlert() {
+  const overall = document.getElementById('canalOverallStatus')?.textContent || 'Toàn tuyến kênh đang ổn định.';
+  if (typeof speakReply === 'function') {
+    speakReply(overall);
+  } else if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(overall);
+    u.lang = 'vi-VN';
+    window.speechSynthesis.speak(u);
+  }
+  showToast('Đang đọc cảnh báo nước kênh...');
+}
+
+function loadCanalLog() {
+  try {
+    const raw = localStorage.getItem(CANAL_LOG_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list : [];
+  } catch (_e) {
+    return [];
+  }
+}
+
+function renderCanalLog() {
+  const ul = document.getElementById('canalAlertLog');
+  if (!ul) return;
+  const list = loadCanalLog();
+  ul.innerHTML = '';
+  if (list.length === 0) {
+    ul.innerHTML = '<li class="canal-log-item">Chưa có lệnh cảnh báo dây chuyền nào được phát.</li>';
+    return;
+  }
+  list.slice(0, 8).forEach(item => {
+    const li = document.createElement('li');
+    li.className = 'canal-log-item';
+    const time = document.createElement('span');
+    time.className = 'canal-log-time';
+    time.textContent = item.time;
+    const msg = document.createElement('div');
+    msg.textContent = item.text;
+    li.appendChild(time);
+    li.appendChild(msg);
+    ul.appendChild(li);
+  });
+}
+
+function broadcastCanalAlert(customNote) {
+  const sal = Number(document.getElementById('canalSalinity')?.value || 0.4).toFixed(1);
+  const ph = Number(document.getElementById('canalPh')?.value || 6.8).toFixed(1);
+  const overall = document.getElementById('canalOverallStatus')?.textContent || '';
+  const nowStr = 'Hôm nay · ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  const text = customNote ? `[Dây chuyền kênh] ${customNote}. (${overall})` : `[Dây chuyền kênh] Mặn ${sal}‰ · pH ${ph}. ${overall}`;
+
+  const log = loadCanalLog();
+  log.unshift({ time: nowStr, text });
+  try { localStorage.setItem(CANAL_LOG_KEY, JSON.stringify(log.slice(0, 12))); } catch (_e) {}
+  renderCanalLog();
+
+  // Push straight into HTX Community Exchange so all members see it
+  const comm = loadCommunityMessages();
+  comm.push({
+    id: 'canal-' + Date.now(),
+    name: 'Hệ thống Kênh nước',
+    role: 'htx',
+    topic: 'Cảnh báo',
+    text,
+    time: nowStr
+  });
+  saveCommunityMessages(comm);
+  renderCommunityFeed();
+  showToast('Đã phát cảnh báo dây chuyền lên nhật ký kênh & Trao đổi HTX.');
+}
+
+function clearCanalLog() {
+  try { localStorage.removeItem(CANAL_LOG_KEY); } catch (_e) {}
+  renderCanalLog();
+  showToast('Đã xóa nhật ký phát lệnh kênh.');
+}
+
+// ---------- KEYBOARD SHORTCUTS ----------
+function toggleShortcutModal() {
+  const modal = document.getElementById('shortcutModal');
+  if (!modal) return;
+  modal.hidden = !modal.hidden;
+}
+
+document.addEventListener('keydown', (e) => {
+  const appEl = document.getElementById('appContainer');
+  if (!appEl || appEl.style.display === 'none') return;
+
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+  const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
+
+  if (e.key === 'Escape') {
+    const modal = document.getElementById('shortcutModal');
+    if (modal && !modal.hidden) modal.hidden = true;
+    return;
+  }
+  if (isTyping || e.ctrlKey || e.metaKey || e.altKey) return;
+
+  if (e.key === '1') openTab('voice');
+  else if (e.key === '2') openTab('camera');
+  else if (e.key === '3') openTab('canal');
+  else if (e.key === '4') openTab('hash');
+  else if (e.key === '5') openTab('passport');
+  else if (e.key === '?') { e.preventDefault(); toggleShortcutModal(); }
+  else if (e.key === '/') {
+    e.preventDefault();
+    scrollToExchange('ai');
+    setTimeout(() => document.getElementById('convTextInput')?.focus(), 120);
+  }
+});
+
+// Khởi chạy kiểm tra AI, bảng trao đổi, lịch sử quét & mạng lưới kênh nước
 setTimeout(() => {
   refreshAiServerStatus();
   renderCommunityFeed();
+  renderScanHistory();
+  updateCanalNetwork();
+  renderCanalLog();
 }, 400);
 
