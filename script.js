@@ -21,26 +21,42 @@ const CROP_CATALOG = [
   { group: 'Lúa gạo & Nếp', name: 'Lúa OM5451', keywords: ['om5451', 'om 5451'] },
   { group: 'Lúa gạo & Nếp', name: 'Lúa Đài Thơm 8', keywords: ['đài thơm 8', 'dai thom 8', 'dt8'] },
   { group: 'Lúa gạo & Nếp', name: 'Lúa IR50404', keywords: ['ir50404', 'ir 50404', '50404'] },
-  { group: 'Lúa gạo & Nếp', name: 'Nếp An Giang', keywords: ['nếp an giang', 'nep an giang', 'lúa nếp', 'lua nep', 'nếp'] },
+  { group: 'Lúa gạo & Nếp', name: 'Nếp An Giang / Nếp sáp', keywords: ['nếp an giang', 'nep an giang', 'lúa nếp', 'lua nep', 'nếp sáp', 'nếp'] },
 
-  { group: 'Cây ăn trái', name: 'Xoài cát Hòa Lộc', keywords: ['xoài cát hòa lộc', 'xoai cat hoa loc', 'xoài cát', 'xoài keo', 'xoài', 'xoai'] },
-  { group: 'Cây ăn trái', name: 'Bưởi da xanh', keywords: ['bưởi da xanh', 'buoi da xanh', 'bưởi', 'buoi'] },
-  { group: 'Cây ăn trái', name: 'Sầu riêng Ri6', keywords: ['sầu riêng ri6', 'sau rieng ri6', 'sầu riêng', 'sau rieng'] },
-  { group: 'Cây ăn trái', name: 'Mít Thái', keywords: ['mít thái', 'mit thai', 'mít', 'mit'] },
-  { group: 'Cây ăn trái', name: 'Thanh long', keywords: ['thanh long'] },
-  { group: 'Cây ăn trái', name: 'Chôm chôm', keywords: ['chôm chôm', 'chom chom'] },
-  { group: 'Cây ăn trái', name: 'Nhãn', keywords: ['nhãn xuồng', 'nhan xuong', 'nhãn idor', 'nhãn', 'nhan'] },
-  { group: 'Cây ăn trái', name: 'Chuối', keywords: ['chuối', 'chuoi'] },
-  { group: 'Cây ăn trái', name: 'Dừa', keywords: ['dừa xiêm', 'dua xiem', 'dừa', 'dua'] },
+  { group: 'Cây ăn trái đặc sản ĐBSCL', name: 'Xoài cát Hòa Lộc / Xoài keo', keywords: ['xoài cát hòa lộc', 'xoai cat hoa loc', 'xoài cát', 'xoài keo', 'xoài', 'xoai'] },
+  { group: 'Cây ăn trái đặc sản ĐBSCL', name: 'Sầu riêng Ri6 / Monthong', keywords: ['sầu riêng ri6', 'sau rieng ri6', 'sầu riêng', 'sau rieng', 'monthong'] },
+  { group: 'Cây ăn trái đặc sản ĐBSCL', name: 'Bưởi da xanh / Bưởi Năm Roi', keywords: ['bưởi da xanh', 'buoi da xanh', 'bưởi năm roi', 'bưởi', 'buoi'] },
+  { group: 'Cây ăn trái đặc sản ĐBSCL', name: 'Cam sành', keywords: ['cam sành', 'cam sanh', 'cam xoàn', 'cam'] },
+  { group: 'Cây ăn trái đặc sản ĐBSCL', name: 'Quýt hồng Lai Vung / Quýt đường', keywords: ['quýt hồng', 'quyt hong', 'quýt đường', 'quýt'] },
+  { group: 'Cây ăn trái đặc sản ĐBSCL', name: 'Chanh không hạt', keywords: ['chanh không hạt', 'chanh khong hat', 'chanh giấy', 'chanh'] },
+  { group: 'Cây ăn trái đặc sản ĐBSCL', name: 'Khóm / Dứa Cầu Đúc', keywords: ['khóm cầu đúc', 'khóm', 'dứa', 'dua cau duc'] },
+  { group: 'Cây ăn trái đặc sản ĐBSCL', name: 'Mít Thái / Mít ruột đỏ', keywords: ['mít thái', 'mit thai', 'mít ruột đỏ', 'mít', 'mit'] },
+  { group: 'Cây ăn trái đặc sản ĐBSCL', name: 'Thanh long', keywords: ['thanh long'] },
+  { group: 'Cây ăn trái đặc sản ĐBSCL', name: 'Chôm chôm', keywords: ['chôm chôm', 'chom chom'] },
+  { group: 'Cây ăn trái đặc sản ĐBSCL', name: 'Nhãn xuồng / Nhãn Ido', keywords: ['nhãn xuồng', 'nhan xuong', 'nhãn idor', 'nhãn ido', 'nhãn', 'nhan'] },
+  { group: 'Cây ăn trái đặc sản ĐBSCL', name: 'Măng cụt', keywords: ['măng cụt', 'mang cut'] },
+  { group: 'Cây ăn trái đặc sản ĐBSCL', name: 'Vú sữa Lò Rèn', keywords: ['vú sữa', 'vu sua'] },
+  { group: 'Cây ăn trái đặc sản ĐBSCL', name: 'Dâu Hạ Châu', keywords: ['dâu hạ châu', 'dau ha chau'] },
+  { group: 'Cây ăn trái đặc sản ĐBSCL', name: 'Ổi lê / Cóc Thái', keywords: ['ổi lê', 'cóc thái', 'ổi', 'cóc'] },
+  { group: 'Cây ăn trái đặc sản ĐBSCL', name: 'Chuối già / Chuối xiêm', keywords: ['chuối', 'chuoi'] },
+  { group: 'Cây ăn trái đặc sản ĐBSCL', name: 'Dừa xiêm / Dừa sáp', keywords: ['dừa xiêm', 'dua xiem', 'dừa sáp', 'dừa', 'dua'] },
 
-  { group: 'Rau màu & Hoa màu', name: 'Ớt', keywords: ['ớt chỉ thiên', 'ớt hiểm', 'ớt sừng', 'ớt', 'ot'] },
-  { group: 'Rau màu & Hoa màu', name: 'Cà chua', keywords: ['cà chua', 'ca chua'] },
-  { group: 'Rau màu & Hoa màu', name: 'Dưa leo', keywords: ['dưa leo', 'dua leo'] },
-  { group: 'Rau màu & Hoa màu', name: 'Dưa hấu', keywords: ['dưa hấu', 'dua hau'] },
-  { group: 'Rau màu & Hoa màu', name: 'Bắp (Ngô)', keywords: ['bắp nếp', 'bắp', 'ngô', 'bap'] },
-  { group: 'Rau màu & Hoa màu', name: 'Rau cải xanh', keywords: ['cải xanh', 'rau cải', 'rau màu', 'rau muống', 'rau'] },
-  { group: 'Rau màu & Hoa màu', name: 'Đậu phộng', keywords: ['đậu phộng', 'dau phong', 'lạc'] },
-  { group: 'Rau màu & Hoa màu', name: 'Sen', keywords: ['cây sen', 'hoa sen', 'gương sen', 'sen'] }
+  { group: 'Rau màu & Gia vị', name: 'Ớt chỉ thiên / Ớt hiểm', keywords: ['ớt chỉ thiên', 'ớt hiểm', 'ớt sừng', 'ớt', 'ot'] },
+  { group: 'Rau màu & Gia vị', name: 'Hành tím Vĩnh Châu', keywords: ['hành tím', 'hanh tim', 'hành lá'] },
+  { group: 'Rau màu & Gia vị', name: 'Khoai lang Bình Tân', keywords: ['khoai lang', 'khoai mì'] },
+  { group: 'Rau màu & Gia vị', name: 'Cà chua', keywords: ['cà chua', 'ca chua'] },
+  { group: 'Rau màu & Gia vị', name: 'Dưa leo / Dưa lưới', keywords: ['dưa leo', 'dua leo', 'dưa lưới'] },
+  { group: 'Rau màu & Gia vị', name: 'Dưa hấu', keywords: ['dưa hấu', 'dua hau'] },
+  { group: 'Rau màu & Gia vị', name: 'Khổ qua / Bầu / Bí / Mướp', keywords: ['khổ qua', 'bầu', 'bí đao', 'bí đỏ', 'mướp'] },
+  { group: 'Rau màu & Gia vị', name: 'Đậu bắp / Đậu đũa', keywords: ['đậu bắp', 'đậu đũa'] },
+  { group: 'Rau màu & Gia vị', name: 'Bắp (Ngô)', keywords: ['bắp nếp', 'bắp', 'ngô', 'bap'] },
+  { group: 'Rau màu & Gia vị', name: 'Rau cải xanh / Rau màu', keywords: ['cải xanh', 'rau cải', 'rau màu', 'rau muống', 'rau'] },
+  { group: 'Rau màu & Gia vị', name: 'Đậu phộng / Đậu nành', keywords: ['đậu phộng', 'dau phong', 'đậu nành', 'lạc'] },
+  { group: 'Rau màu & Gia vị', name: 'Sen Tháp Mười', keywords: ['cây sen', 'hoa sen', 'gương sen', 'sen'] },
+
+  { group: 'Cây công nghiệp & Mô hình tích hợp', name: 'Mía đường', keywords: ['mía', 'cây mía'] },
+  { group: 'Cây công nghiệp & Mô hình tích hợp', name: 'Hồ tiêu / Cà phê / Ca cao', keywords: ['hồ tiêu', 'ca cao', 'cà phê'] },
+  { group: 'Cây công nghiệp & Mô hình tích hợp', name: 'Mô hình Lúa – Tôm', keywords: ['lúa tôm', 'lúa-tôm', 'lua tom'] }
 ];
 
 /*
@@ -194,10 +210,17 @@ function escapeHtml(s) {
     .replace(/'/g, '&#39;');
 }
 
-function populateCropSelect(selectId, includeCustom) {
+function populateCropSelect(selectId, includeCustom, includeAuto) {
   const sel = document.getElementById(selectId);
   if (!sel) return;
   sel.innerHTML = '';
+
+  if (includeAuto) {
+    const autoOpt = document.createElement('option');
+    autoOpt.value = 'auto';
+    autoOpt.textContent = 'Tự động nhận diện (Mọi cây ĐBSCL)';
+    sel.appendChild(autoOpt);
+  }
 
   const groups = [];
   CROP_CATALOG.forEach(item => {
@@ -2321,8 +2344,9 @@ async function initApp() {
     });
   }
 
-  populateCropSelect('lotCropSelect', true);
-  populateCropSelect('trainCropSelect', false);
+  populateCropSelect('lotCropSelect', true, false);
+  populateCropSelect('trainCropSelect', false, false);
+  populateCropSelect('camCropSelect', false, true);
 
   try {
     const savedLot = localStorage.getItem(LOT_KEY);
@@ -2935,6 +2959,16 @@ function restoreRememberedUser() {
 
 restoreRememberedUser();
 
+function quickDemoHtxLogin() {
+  clearLoginErrors();
+  const loginEl = document.getElementById('loginScreen');
+  const appEl = document.getElementById('appContainer');
+  if (loginEl) loginEl.style.display = 'none';
+  if (appEl) appEl.style.display = 'block';
+  activateHtxMode();
+  showToast('Đã vào chế độ Quản trị HTX dùng thử (lưu dữ liệu cục bộ trên thiết bị).');
+}
+
 async function loginHtx() {
   const uEl = document.getElementById('htxUser');
   const pEl = document.getElementById('htxPass');
@@ -3230,13 +3264,24 @@ function renderAiDiagnosisResult(diag) {
   }
 
   const cropEl = document.getElementById('aiDiagCrop');
+  const groupEl = document.getElementById('aiDiagGroup');
   const issueEl = document.getElementById('aiDiagIssue');
   const confEl = document.getElementById('aiDiagConf');
   const sympEl = document.getElementById('aiDiagSymptoms');
   const stepsEl = document.getElementById('aiDiagSteps');
   const prevEl = document.getElementById('aiDiagPrevention');
+  const tipEl = document.getElementById('aiDiagTip');
+  const watchEl = document.getElementById('aiDiagWatchOut');
 
-  if (cropEl) cropEl.textContent = diag.crop || 'Cây trồng';
+  if (cropEl) cropEl.textContent = diag.crop || 'Cây trồng ĐBSCL';
+  if (groupEl) {
+    if (diag.cropGroup && diag.cropGroup !== 'Không rõ') {
+      groupEl.hidden = false;
+      groupEl.textContent = diag.cropGroup;
+    } else {
+      groupEl.hidden = true;
+    }
+  }
   if (issueEl) issueEl.textContent = diag.suspectedIssue || diag.condition || 'Chưa rõ vấn đề';
   if (confEl) confEl.textContent = (Number(diag.confidence) || 0) + '%';
   if (sympEl) sympEl.textContent = diag.symptoms || '';
@@ -3249,7 +3294,23 @@ function renderAiDiagnosisResult(diag) {
       stepsEl.appendChild(li);
     });
   }
-  if (prevEl) prevEl.textContent = diag.prevention ? ('Phòng ngừa: ' + diag.prevention) : '';
+  if (prevEl) prevEl.textContent = diag.prevention ? ('Phòng tránh ĐBSCL: ' + diag.prevention) : '';
+  if (tipEl) {
+    if (diag.farmerTip) {
+      tipEl.hidden = false;
+      tipEl.textContent = 'Mẹo tiết kiệm cho nông hộ: ' + diag.farmerTip;
+    } else {
+      tipEl.hidden = true;
+    }
+  }
+  if (watchEl) {
+    if (diag.watchOut) {
+      watchEl.hidden = false;
+      watchEl.textContent = 'Lưu ý an toàn: ' + diag.watchOut;
+    } else {
+      watchEl.hidden = true;
+    }
+  }
 }
 
 async function runGeminiDiagnosis() {
@@ -3279,7 +3340,9 @@ async function runGeminiDiagnosis() {
   try {
     analyzeOnce();
     const cropSel = document.getElementById('camCropSelect');
-    const cropHint = (cropSel && cropSel.value) ? cropSel.value : (lotInfo.variety || 'Lúa ST25');
+    const envSel = document.getElementById('camEnvSelect');
+    const cropHint = (cropSel && cropSel.value) ? cropSel.value : 'auto';
+    const envHint = (envSel && envSel.value) ? envSel.value : 'Đất phù sa nước ngọt ĐBSCL';
 
     const res = await fetch('/api/ai/diagnose', {
       method: 'POST',
@@ -3288,6 +3351,7 @@ async function runGeminiDiagnosis() {
         imageBase64: frame.base64,
         mimeType: frame.mimeType,
         cropHint: cropHint,
+        envHint: envHint,
         opticalStats: lastOpticalStats
       })
     });
@@ -3303,9 +3367,9 @@ async function runGeminiDiagnosis() {
     }
 
     lastAiDiagnosis = data.diagnosis;
-    lastDetectedLabel = data.diagnosis.crop || cropHint;
+    lastDetectedLabel = data.diagnosis.crop || (cropHint === 'auto' ? 'Cây trồng ĐBSCL' : cropHint);
     renderAiDiagnosisResult(data.diagnosis);
-    showToast('Đã hoàn tất chẩn đoán AI cho ảnh lá cây.');
+    showToast('Đã hoàn tất chẩn đoán AI cho ' + lastDetectedLabel + '.');
   } catch (err) {
     if (loading) loading.hidden = true;
     if (errBox) {
@@ -3323,7 +3387,8 @@ async function runGeminiDiagnosis() {
 
 async function saveCameraCheckToLedger() {
   const cropSel = document.getElementById('camCropSelect');
-  const cropName = (lastAiDiagnosis && lastAiDiagnosis.crop) || (cropSel && cropSel.value) || lotInfo.variety || 'Lúa ST25';
+  const selectedCrop = (cropSel && cropSel.value && cropSel.value !== 'auto') ? cropSel.value : '';
+  const cropName = (lastAiDiagnosis && lastAiDiagnosis.crop) || selectedCrop || lotInfo.variety || 'Cây trồng ĐBSCL';
   const summary = lastAiDiagnosis
     ? `Kiểm tra AI: ${lastAiDiagnosis.suspectedIssue || lastAiDiagnosis.condition}`
     : `Kiểm tra màu lá (${lastOpticalStats ? lastOpticalStats.brownPct + '% đốm nâu' : 'quang học'})`;

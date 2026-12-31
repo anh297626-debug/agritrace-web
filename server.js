@@ -75,7 +75,7 @@ app.get('/api/ai/status', (_req, res) => {
 
 app.post('/api/ai/diagnose', async (req, res) => {
   try {
-    const { imageBase64, mimeType, cropHint, opticalStats } = req.body || {};
+    const { imageBase64, mimeType, cropHint, envHint, opticalStats } = req.body || {};
     const allowedMimes = new Set(['image/jpeg', 'image/png', 'image/webp']);
     const safeMime = allowedMimes.has(mimeType) ? mimeType : 'image/jpeg';
 
@@ -87,20 +87,24 @@ app.post('/api/ai/diagnose', async (req, res) => {
     }
 
     const ai = getGeminiClient();
-    const safeCrop = String(cropHint || 'Cây trồng ĐBSCL').slice(0, 80);
+    const isAutoCrop = !cropHint || cropHint === 'auto';
+    const safeCrop = isAutoCrop
+      ? 'Tự động nhận diện (có thể là bất kỳ cây trồng nào ở Đồng bằng sông Cửu Long: lúa, nếp, cây ăn trái như xoài/sầu riêng/bưởi/cam/quýt/chanh/khóm/mít/nhãn/măng cụt/vú sữa/thanh long/chôm chôm/dừa/chuối, rau màu/gia vị như ớt/cà chua/hành tím/khoai lang/dưa hấu/dưa leo/khổ qua/bắp/đậu phộng/sen, mía hoặc cây công nghiệp)'
+      : String(cropHint).slice(0, 80);
+    const safeEnv = String(envHint || 'Phù sa nước ngọt ĐBSCL').slice(0, 120);
     const statsSummary = opticalStats && typeof opticalStats === 'object'
       ? `Chỉ số quang học sơ bộ: xanh ${Number(opticalStats.greenPct) || 0}%, vàng ${Number(opticalStats.yellowPct) || 0}%, nâu/cháy ${Number(opticalStats.brownPct) || 0}%, đỏ/cam ${Number(opticalStats.redPct) || 0}%.`
       : '';
 
     const systemInstruction = [
-      'Bạn là kỹ sư bảo vệ thực vật tại Đồng bằng sông Cửu Long (Việt Nam).',
-      'Hãy quan sát kỹ ảnh lá/thân/quả cây trồng và trả về kết quả chẩn đoán chính xác, thực tế, dễ hiểu bằng tiếng Việt.',
-      'Nếu ảnh KHÔNG phải cây trồng hoặc quá mờ không thể quan sát lá, đặt condition = "Không rõ" và nêu rõ lý do trong symptoms.',
-      'Ưu tiên biện pháp canh tác an toàn, sinh học, quản lý dịch hại tổng hợp (IPM) và nhắc người dân tham khảo cán bộ khuyến nông khi bệnh lan rộng.',
-      'Không bịa tên hoạt chất cấm hoặc khẳng định 100% tuyệt đối.',
+      'Bạn là kỹ sư bảo vệ thực vật giàu kinh nghiệm thực địa tại Đồng bằng sông Cửu Long (Việt Nam), am hiểu sâu mọi nhóm cây trồng địa phương: lúa gạo/nếp, cây ăn trái đặc sản, rau màu, gia vị và cây công nghiệp vùng phù sa, đất phèn, nhiễm mặn và mô hình lúa-tôm.',
+      'Hãy tự động quan sát ảnh lá, thân, quả, hoa hoặc gốc rễ để nhận diện ĐÚNG loài cây (ưu tiên nhận diện từ ảnh ngay cả khi người dùng chọn tự động) và phát hiện sâu bệnh, thiếu dinh dưỡng hoặc sốc thời tiết/đất nước.',
+      'Nếu ảnh KHÔNG phải cây trồng hoặc quá mờ không thể quan sát rõ, đặt condition = "Không rõ", severity = "unknown", và hướng dẫn cách chụp lại rõ nét trong symptoms.',
+      'Ưu tiên biện pháp phòng tránh thực tế, chi phí thấp, sinh học, quản lý dịch hại tổng hợp (IPM), tưới tiết kiệm và đặc biệt an toàn nếu có nuôi tôm/cá mương vườn.',
+      'Trình bày bằng tiếng Việt thân thiện, ngắn gọn, dễ áp dụng ngay cho nông dân; không bịa tên hoạt chất cấm hoặc khẳng định 100% tuyệt đối.',
     ].join(' ');
 
-    const promptText = `Hãy phân tích ảnh cây trồng này. Lô cây người dùng đang chọn: ${safeCrop}. ${statsSummary} Trả về JSON đúng cấu trúc yêu cầu.`;
+    const promptText = `Hãy phân tích ảnh cây trồng này. Gợi ý cây: ${safeCrop}. Điều kiện vùng đất / môi trường canh tác: ${safeEnv}. ${statsSummary} Hãy trả về JSON đúng cấu trúc yêu cầu với gợi ý phòng tránh và mẹo tiết kiệm phù hợp đúng loại cây và điều kiện ĐBSCL.`;
 
     const interaction = await ai.interactions.create({
       model: AI_MODEL,
@@ -124,7 +128,8 @@ app.post('/api/ai/diagnose', async (req, res) => {
         schema: {
           type: 'object',
           properties: {
-            crop: { type: 'string', description: 'Tên cây trồng hoặc bộ phận quan sát được' },
+            crop: { type: 'string', description: 'Tên loài cây trồng nhận diện được (VD: Sầu riêng Ri6, Xoài cát, Lúa ST25, Hành tím...)' },
+            cropGroup: { type: 'string', description: 'Nhóm cây: Lúa gạo & Nếp | Cây ăn trái | Rau màu & Gia vị | Cây công nghiệp | Không rõ' },
             condition: {
               type: 'string',
               description: 'Một trong: Khỏe mạnh | Cảnh báo nhẹ | Nghi bệnh | Không rõ',
@@ -135,7 +140,7 @@ app.post('/api/ai/diagnose', async (req, res) => {
             },
             suspectedIssue: {
               type: 'string',
-              description: 'Tên vấn đề hoặc sâu bệnh nghi ngờ (ngắn gọn)',
+              description: 'Tên vấn đề, sâu bệnh, thiếu vi lượng hoặc sốc môi trường nghi ngờ (ngắn gọn)',
             },
             confidence: {
               type: 'integer',
@@ -148,15 +153,24 @@ app.post('/api/ai/diagnose', async (req, res) => {
             actionSteps: {
               type: 'array',
               items: { type: 'string' },
-              description: 'Tối đa 3 bước xử lý thực tế, ngắn gọn',
+              description: 'Tối đa 3 bước xử lý thực tế, an toàn IPM, dễ làm ngay',
             },
             prevention: {
               type: 'string',
-              description: '1 câu gợi ý phòng ngừa lâu dài',
+              description: '1-2 câu biện pháp phòng tránh phù hợp loại cây và điều kiện đất/nước ĐBSCL',
+            },
+            farmerTip: {
+              type: 'string',
+              description: '1 mẹo tiết kiệm chi phí, sinh học hoặc tận dụng nguồn lực sẵn có cho nông dân',
+            },
+            watchOut: {
+              type: 'string',
+              description: '1 lưu ý ngắn về thời gian cách ly thuốc hoặc khi nào cần báo cán bộ khuyến nông / HTX',
             },
           },
           required: [
             'crop',
+            'cropGroup',
             'condition',
             'severity',
             'suspectedIssue',
@@ -164,6 +178,8 @@ app.post('/api/ai/diagnose', async (req, res) => {
             'symptoms',
             'actionSteps',
             'prevention',
+            'farmerTip',
+            'watchOut',
           ],
         },
       },

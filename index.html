@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=33">
+  <link rel="stylesheet" href="style.css?v=35">
   <style>
     [hidden] { display: none !important; }
   </style>
@@ -130,6 +130,10 @@
 
             <button type="submit" id="btnSubmitLogin" class="btn-login-primary">
               Đăng nhập
+            </button>
+
+            <button type="button" id="btnDemoHtxQuick" class="btn-login-secondary" onclick="quickDemoHtxLogin()">
+              Vào nhanh Quản trị HTX (Dùng thử trên GitHub Pages)
             </button>
           </form>
 
@@ -818,9 +822,9 @@
          ================================================================ -->
     <section id="camera" class="tab">
       <div class="section-header">
-        <h2>Quét lá &amp; Chẩn đoán bệnh AI</h2>
+        <h2>Quét AI đa cây trồng ĐBSCL</h2>
         <p class="subtitle">
-          Kết hợp <strong>phân tích quang học tức thì</strong> trên trình duyệt và <strong>chẩn đoán hình ảnh chuyên sâu bằng AI</strong> để nhận diện dấu hiệu sâu bệnh và gợi ý xử lý an toàn.
+          Tự động nhận diện <strong>lúa gạo, cây ăn trái, rau màu, gia vị &amp; cây công nghiệp</strong> vùng Đồng bằng sông Cửu Long — chẩn đoán dấu hiệu bệnh, đề xuất <strong>phòng tránh phù hợp vùng đất</strong> và gợi ý thực tế cho nông hộ.
         </p>
       </div>
 
@@ -832,7 +836,7 @@
             <img id="camPreviewImg" alt="Ảnh tĩnh đang phân tích" hidden>
             <div id="camOverlay" class="cam-overlay" hidden>
               <div class="cam-reticle">
-                <span class="reticle-label">Đưa lá / quả vào giữa khung</span>
+                <span class="reticle-label">Đưa lá / quả / thân vào giữa khung</span>
               </div>
             </div>
             <div id="camPlaceholder" class="cam-placeholder">
@@ -842,22 +846,28 @@
                   <circle cx="12" cy="13" r="3"/>
                 </svg>
               </div>
-              <div>Bấm <strong>Bật camera</strong> hoặc <strong>Chọn ảnh lá cây</strong> để bắt đầu.</div>
-              <div class="note-small">Đặt lá đủ sáng, nền gọn để kết quả chẩn đoán chính xác nhất.</div>
+              <div>Bấm <strong>Bật camera</strong> hoặc <strong>Chọn ảnh cây trồng</strong> để bắt đầu.</div>
+              <div class="note-small">Nhận diện mọi loại cây ĐBSCL (lá, quả, thân, hoa). Đặt đủ sáng để AI chẩn đoán chuẩn nhất.</div>
             </div>
           </div>
 
-          <div class="cam-crop-row">
-            <label for="camCropSelect">Cây đang soi</label>
-            <select id="camCropSelect" class="cam-crop-select">
-              <option value="Lúa ST25">Lúa ST25</option>
-              <option value="Lúa OM18">Lúa OM18</option>
-              <option value="Xoài cát Hòa Lộc">Xoài cát Hòa Lộc</option>
-              <option value="Sầu riêng Ri6">Sầu riêng Ri6</option>
-              <option value="Ớt">Ớt</option>
-              <option value="Khóm / Dứa">Khóm / Dứa</option>
-              <option value="Rau màu">Rau màu khác</option>
-            </select>
+          <div class="cam-crop-grid">
+            <div class="cam-crop-field">
+              <label for="camCropSelect">Loại cây trồng</label>
+              <select id="camCropSelect" class="cam-crop-select">
+                <option value="auto">Tự động nhận diện (Mọi cây ĐBSCL)</option>
+              </select>
+            </div>
+            <div class="cam-crop-field">
+              <label for="camEnvSelect">Vùng đất / Mô hình</label>
+              <select id="camEnvSelect" class="cam-crop-select">
+                <option value="Đất phù sa nước ngọt ĐBSCL">Phù sa nước ngọt</option>
+                <option value="Đất phèn / hay xì phèn">Đất phèn / xì phèn</option>
+                <option value="Vùng giáp biển / nguy cơ nhiễm mặn">Giáp biển / nhiễm mặn</option>
+                <option value="Mô hình Lúa - Tôm / Mương cá">Lúa – Tôm / có nuôi cá</option>
+                <option value="Vườn gò cao / nhà lưới">Gò cao / nhà lưới</option>
+              </select>
+            </div>
           </div>
 
           <div class="cam-primary-actions">
@@ -925,7 +935,10 @@
             <div id="aiDiagResult" class="ai-diag-result" hidden>
               <div class="ai-diag-headline">
                 <div>
-                  <div class="ai-diag-crop" id="aiDiagCrop">—</div>
+                  <div class="ai-diag-meta-row">
+                    <span class="ai-diag-crop" id="aiDiagCrop">—</span>
+                    <span class="ai-diag-group-pill" id="aiDiagGroup" hidden></span>
+                  </div>
                   <h4 class="ai-diag-issue" id="aiDiagIssue">—</h4>
                 </div>
                 <div class="ai-diag-conf-box">
@@ -937,11 +950,13 @@
               <p class="ai-diag-symptoms" id="aiDiagSymptoms"></p>
 
               <div class="ai-diag-section">
-                <span class="ai-diag-label">Gợi ý xử lý</span>
+                <span class="ai-diag-label">3 bước xử lý thực tế (ưu tiên IPM)</span>
                 <ol id="aiDiagSteps" class="ai-diag-steps"></ol>
               </div>
 
               <div class="ai-diag-prevention" id="aiDiagPrevention"></div>
+              <div class="ai-diag-tip" id="aiDiagTip" hidden></div>
+              <div class="ai-diag-watchout" id="aiDiagWatchOut" hidden></div>
             </div>
 
             <div class="ai-diag-actions">
@@ -1357,8 +1372,8 @@
     })();
   </script>
 
-  <script src="script.js?v=33" onerror="window.__showBootError('Không tải được tệp script.js (lỗi 404 hoặc sai tên/thư mục). Hãy đảm bảo tệp tên đúng chữ thường script.js và nằm cùng thư mục với index.html.');"></script>
-  <script type="module" src="firebase-auth.js?v=33"></script>
+  <script src="script.js?v=35" onerror="window.__showBootError('Không tải được tệp script.js (lỗi 404 hoặc sai tên/thư mục). Hãy đảm bảo tệp tên đúng chữ thường script.js và nằm cùng thư mục với index.html.');"></script>
+  <script type="module" src="firebase-auth.js?v=35"></script>
   <script>
     if (window.__pendingBootError) {
       window.__showBootError(window.__pendingBootError);

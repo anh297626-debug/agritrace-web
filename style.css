@@ -3223,6 +3223,31 @@ body {
 /* ========================================================================
  * UPGRADED CAMERA AI DIAGNOSIS UI
  * ======================================================================== */
+.cam-crop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.cam-crop-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  background: var(--bg-subtle);
+  border-radius: 9px;
+  min-width: 0;
+}
+
+.cam-crop-field label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
 .cam-crop-row {
   display: flex;
   align-items: center;
@@ -3242,14 +3267,22 @@ body {
 }
 
 .cam-crop-select {
-  padding: 6px 10px;
+  width: 100%;
+  padding: 6px 8px;
   border-radius: 7px;
   border: 1px solid var(--border-default);
   background: #ffffff;
   font-family: inherit;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   color: var(--text-primary);
   font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 560px) {
+  .cam-crop-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .cam-primary-actions {
@@ -3330,12 +3363,29 @@ body {
   border-bottom: 1px solid var(--border-light);
 }
 
+.ai-diag-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .ai-diag-crop {
   font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--text-muted);
+  font-weight: 700;
+  color: var(--brand-800);
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+.ai-diag-group-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  padding: 1px 8px;
+  border-radius: 999px;
 }
 
 .ai-diag-issue {
@@ -3404,6 +3454,26 @@ body {
   border: 1px solid var(--accent-border);
   color: var(--warn-text);
   font-size: 0.83rem;
+  line-height: 1.45;
+}
+
+.ai-diag-tip {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--brand-50);
+  border: 1px solid var(--brand-border);
+  color: var(--brand-900);
+  font-size: 0.83rem;
+  line-height: 1.45;
+}
+
+.ai-diag-watchout {
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 0.81rem;
   line-height: 1.45;
 }
 
