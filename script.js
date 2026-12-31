@@ -1895,7 +1895,7 @@ function computeTotals() {
 function buildPassportUrl(totals) {
   const base = (window.location.protocol === 'http:' || window.location.protocol === 'https:')
     ? window.location.origin + window.location.pathname
-    : 'https://anh297626-debug.github.io/agritrace-AI/';
+    : 'https://anh297626-debug.github.io/agritrace-web/';
 
   const headHash = ledger.length > 0 ? ledger[ledger.length - 1].hash.slice(0, 12) : 'none';
   const areaObj = AREA_TYPES[lotInfo.areaType] || AREA_TYPES.large;
