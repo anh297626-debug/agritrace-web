@@ -1,0 +1,8 @@
+{
+  "name": "AgriTrace AI V28",
+  "description": "Nhật ký Hội thoại AI, Camera đa cây, Sổ cái SHA-256 & Hộ chiếu xanh cho nông nghiệp ĐBSCL",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
