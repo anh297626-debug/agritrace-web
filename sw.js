@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agritrace-v35-cache';
+const CACHE_NAME = 'agritrace-v37-cache';
 const urlsToCache = [
   './',
   './index.html',

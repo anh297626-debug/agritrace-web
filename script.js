@@ -2959,14 +2959,33 @@ function restoreRememberedUser() {
 
 restoreRememberedUser();
 
-function quickDemoHtxLogin() {
-  clearLoginErrors();
+function isGithubPagesHost() {
+  const host = String(window.location.hostname || '').toLowerCase();
+  return host.endsWith('.github.io');
+}
+
+function enterHtxLocalSession(displayLabel) {
   const loginEl = document.getElementById('loginScreen');
   const appEl = document.getElementById('appContainer');
   if (loginEl) loginEl.style.display = 'none';
   if (appEl) appEl.style.display = 'block';
+
+  const chip = document.getElementById('userAccountChip');
+  const nameEl = document.getElementById('userAccountName');
+  const avatarEl = document.getElementById('userAccountAvatar');
+  if (chip && nameEl && displayLabel) {
+    nameEl.textContent = String(displayLabel).slice(0, 36);
+    if (avatarEl) avatarEl.hidden = true;
+    chip.hidden = false;
+  }
+
   activateHtxMode();
-  showToast('Đã vào chế độ Quản trị HTX dùng thử (lưu dữ liệu cục bộ trên thiết bị).');
+}
+
+function quickDemoHtxLogin() {
+  clearLoginErrors();
+  enterHtxLocalSession('Quản trị HTX');
+  showToast('Đã vào chế độ Quản trị HTX (dùng thử cục bộ).');
 }
 
 async function loginHtx() {
@@ -3007,16 +3026,12 @@ async function loginHtx() {
       // Ignore storage errors
     }
 
-    const loginEl = document.getElementById('loginScreen');
-    const appEl = document.getElementById('appContainer');
-    if (loginEl) loginEl.style.display = 'none';
-    if (appEl) appEl.style.display = 'block';
-    activateHtxMode();
+    enterHtxLocalSession('Quản trị HTX');
     showToast('✅ Đăng nhập Quản trị HTX thành công.');
     return;
   }
 
-  // Real Email/Password auth via Firebase when an email is entered
+  // Real Email/Password auth via Firebase
   if (u.includes('@') && typeof window.signInWithEmailFirebase === 'function') {
     if (submitBtn) submitBtn.disabled = true;
     const ok = await window.signInWithEmailFirebase(u, p, isRegisterMode);

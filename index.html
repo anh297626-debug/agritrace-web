@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=35">
+  <link rel="stylesheet" href="style.css?v=37">
   <style>
     [hidden] { display: none !important; }
   </style>
@@ -133,13 +133,14 @@
             </button>
 
             <button type="button" id="btnDemoHtxQuick" class="btn-login-secondary" onclick="quickDemoHtxLogin()">
-              Vào nhanh Quản trị HTX (Dùng thử trên GitHub Pages)
+              Vào nhanh HTX (Dùng thử)
             </button>
           </form>
 
-          <div class="login-divider"><span>hoặc tiếp tục với</span></div>
+          <div id="htxSocialBlock">
+            <div class="login-divider"><span>hoặc tiếp tục với</span></div>
 
-          <div class="social-grid-2x2" aria-label="Đăng nhập bằng tài khoản liên kết">
+            <div class="social-grid-2x2" aria-label="Đăng nhập bằng tài khoản liên kết">
             <button type="button" class="btn-social-tile" data-social-provider="google" onclick="signInWithSocial('google', 'htx')">
               <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
@@ -173,6 +174,7 @@
               </svg>
               <span>Microsoft</span>
             </button>
+            </div>
           </div>
 
           <p class="login-helper-line">
@@ -193,7 +195,7 @@
               <span>Quét mã QR thẻ ruộng</span>
             </button>
 
-            <button type="button" class="btn-social-google" data-social-provider="google" onclick="signInWithSocial('google', 'farmer')">
+            <button type="button" id="farmerGoogleBtn" class="btn-social-google" data-social-provider="google" onclick="signInWithSocial('google', 'farmer')">
               <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
                 <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
@@ -1372,8 +1374,8 @@
     })();
   </script>
 
-  <script src="script.js?v=35" onerror="window.__showBootError('Không tải được tệp script.js (lỗi 404 hoặc sai tên/thư mục). Hãy đảm bảo tệp tên đúng chữ thường script.js và nằm cùng thư mục với index.html.');"></script>
-  <script type="module" src="firebase-auth.js?v=35"></script>
+  <script src="script.js?v=37" onerror="window.__showBootError('Không tải được tệp script.js (lỗi 404 hoặc sai tên/thư mục). Hãy đảm bảo tệp tên đúng chữ thường script.js và nằm cùng thư mục với index.html.');"></script>
+  <script type="module" src="firebase-auth.js?v=37"></script>
   <script>
     if (window.__pendingBootError) {
       window.__showBootError(window.__pendingBootError);

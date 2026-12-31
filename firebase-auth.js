@@ -243,7 +243,7 @@ function mapFirebaseAuthError(err, providerKey) {
     return 'Email này đã được đăng ký bằng phương thức đăng nhập khác. Hãy chọn đúng nút bạn đã dùng trước đó.';
   }
   if (code === 'auth/unauthorized-domain') {
-    return 'Tên miền GitHub Pages chưa được cấp phép trong Firebase. Bạn bấm nút "Vào nhanh Quản trị HTX (Dùng thử)" bên dưới hoặc đăng nhập admin / 123456 để vào ngay, không cần cài đặt thêm.';
+    return 'Tên miền này chưa được cấp phép trong Firebase Console (Authentication → Settings → Authorized domains).';
   }
   if (code === 'auth/invalid-email') {
     return 'Địa chỉ email không hợp lệ.';
